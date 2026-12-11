@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install package
+        run: python -m pip install -e '.[dev]'
+      - name: Run unit tests
+        run: python -m pytest -q
+      - name: CLI smoke test
+        run: python -m digitforge --epochs 1 --output /tmp/digitforge-smoke
+      - name: Validate generated metrics
+        run: python -c 'import json; from pathlib import Path; p=Path("/tmp/digitforge-smoke/metrics.json"); d=json.loads(p.read_text()); assert len(d["models"]) == 2'
